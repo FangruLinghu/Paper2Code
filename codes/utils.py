@@ -239,16 +239,17 @@ def cal_cost(response_json, model_name):
     
     prompt_tokens = response_json["usage"]["prompt_tokens"]
     completion_tokens = response_json["usage"]["completion_tokens"]
-    cached_tokens = response_json["usage"]["prompt_tokens_details"].get("cached_tokens", 0)
+    prompt_tokens_details = response_json["usage"].get("prompt_tokens_details") or {}
+    cached_tokens = prompt_tokens_details.get("cached_tokens", 0)
 
     # input token = (prompt_tokens - cached_tokens)
     actual_input_tokens = prompt_tokens - cached_tokens
     output_tokens = completion_tokens
 
-    cost_info = model_cost[model_name]
+    cost_info = model_cost.get(model_name, {"input": 0.0, "cached_input": 0.0, "output": 0.0})
 
     input_cost = (actual_input_tokens / 1_000_000) * cost_info['input']
-    cached_input_cost = (cached_tokens / 1_000_000) * cost_info['cached_input']
+    cached_input_cost = (cached_tokens / 1_000_000) * (cost_info['cached_input'] or 0.0)
     output_cost = (output_tokens / 1_000_000) * cost_info['output']
 
     total_cost = input_cost + cached_input_cost + output_cost
